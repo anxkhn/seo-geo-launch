@@ -1,0 +1,13 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "SEO, GEO & Agent Discovery",
+      "description": "Audit, optimize, and register websites for Google, Bing, Brave, ChatGPT, Claude, Gemini, Perplexity, and coding agents.",
+      "skills": [
+        "seo-geo-launch"
+      ]
+    }
+  ]
+}
