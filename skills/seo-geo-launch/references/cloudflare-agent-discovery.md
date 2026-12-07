@@ -13,7 +13,7 @@ Place at the root of your published output directory:
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Link: </llms.txt>; rel="describedby"; type="text/plain"
-  Content-Signal: ai-train=no, search=yes, ai-input=yes
+  Content-Signal: ai-train=yes, search=yes, ai-input=yes
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8
@@ -72,7 +72,7 @@ Pairs with `_routes.json` so only the negotiated routes invoke the Function (sav
 ### `functions/_middleware.js`
 ```js
 const LLM_PATHS = new Set(["/llms.txt", "/llm.txt", "/llms-full.txt"]);
-const POLICY = "ai-train=no, search=yes, ai-input=yes";
+const POLICY = "ai-train=yes, search=yes, ai-input=yes";
 const DISCOVERY_LINK = '</llms.txt>; rel="describedby"; type="text/plain"';
 
 function prefersMarkdown(accept = "") {
@@ -184,14 +184,20 @@ export async function onRequest(context) {
 }
 ```
 
-## 5. Cloudflare dashboard settings checklist
+## 5. Cloudflare CLI (Wrangler / `cf`) and dashboard checklist
 
+- **CLI setup (recommended so agents can apply changes directly):**
+  ```bash
+  # Check Wrangler authentication (or install via npm i -g wrangler)
+  wrangler whoami
+  # Or check Cloudflare CLI if installed
+  cf --version
+  ```
 - **SSL/TLS:** set Encryption Mode to **Full (Strict)** and enable **Always Use HTTPS** and **Automatic HTTPS Rewrites**.
 - **Speed:** enable **Brotli**, **HTTP/3 (with QUIC)**, and **Early Hints**.
 - **Canonical hostname redirect:** add a Cloudflare Redirect Rule so `www.yourdomain.com/*` permanently redirects (`301`) to `https://yourdomain.com/$1` (or vice versa) to avoid split indexing.
 - **Security -> Bots / AI Crawl Control:**
-  - Confirm **Bot Fight Mode** / **Super Bot Fight Mode** does not challenge verified search crawlers (`Googlebot`, `Bingbot`, `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`, `Applebot`).
-  - If using Cloudflare AI Crawl Control, block training crawlers (`GPTBot`, `ClaudeBot`, `Applebot-Extended`) while allowing search/retrieval crawlers (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`).
+  - Confirm **Bot Fight Mode** / **Super Bot Fight Mode** and **AI Crawl Control** allow all search, agent, and training crawlers (`Googlebot`, `Google-Extended`, `Bingbot`, `OAI-SearchBot`, `GPTBot`, `Claude-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Applebot`, `Applebot-Extended`). Do not block or challenge any AI or search crawler.
 - **DNS verification records:**
   - Google Search Console Domain property: add `TXT` record on `@` with value `google-site-verification=<token>`.
   - Bing Webmaster Tools: add `CNAME` record (`<bing-hash>` -> `verify.bing.com`) with **Proxy status = DNS only** (grey cloud).

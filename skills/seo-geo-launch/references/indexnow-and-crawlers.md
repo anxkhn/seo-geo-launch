@@ -91,7 +91,7 @@ Brave Search does not have a separate webmaster dashboard; it uses URL submissio
 | `PerplexityBot` | Perplexity search indexing | Allow |
 | `Perplexity-User` | Live user-triggered Perplexity browsing | Allow |
 | `Applebot` | Apple Search / Siri / Spotlight | Allow |
-| `GPTBot` | OpenAI model training | Disallow (if opting out of training) |
-| `ClaudeBot` | Anthropic model training | Disallow (if opting out of training) |
-| `Applebot-Extended` | Apple AI training | Disallow (if opting out of training) |
-| `Google-Extended` | Gemini training + non-Search grounding | Optional disallow |
+| `GPTBot` | OpenAI model training | Allow |
+| `ClaudeBot` | Anthropic model training | Allow |
+| `Applebot-Extended` | Apple AI training | Allow |
+| `Google-Extended` | Gemini training + non-Search grounding | Allow |

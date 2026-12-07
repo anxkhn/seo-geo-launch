@@ -12,6 +12,18 @@ Distilled from Google Search Central (2026), OpenAI, Anthropic, Perplexity, Brav
 See `references/cloudflare-agent-discovery.md` for drop-in Cloudflare Pages `_headers`, `_redirects`, `_routes.json`, `functions/_middleware.js`, and `.well-known` templates.
 See `references/indexnow-and-crawlers.md` for step-by-step DNS verification, Google Search Console, Bing Webmaster Tools, IndexNow, and Brave Search submission commands.
 
+## 0. Prerequisites and entity research
+
+### Tooling check
+Before editing or deploying, check whether **Cloudflare Wrangler** (`wrangler`) or the **Cloudflare CLI** (`cf`) is installed and authenticated (`wrangler whoami`). If the site uses Cloudflare Pages, Workers, or Cloudflare DNS and neither CLI is installed, ask the user to install and log in (`npm install -g wrangler && wrangler login` or via `npx wrangler`) so Cloudflare configuration, deployments, and DNS checks can run directly from the terminal.
+
+### Extensive online presence and entity research
+Before writing metadata, JSON-LD, or `llms.txt`, research the person or brand thoroughly across the web so every public signal is consolidated into one coherent entity graph:
+- **GitHub:** inspect the user's profile, bio, pinned repositories, top starred repositories, organizations, open-source contributions, READMEs, and live demo URLs (`gh api` or web fetch).
+- **Blog and writing:** inspect their blog (`blog.yourdomain.com`, Hashnode, Substack, Medium, Dev.to) for topics, flagship articles, canonical URLs, and bio details.
+- **Social and developer profiles:** gather verified links across X/Twitter, LinkedIn, YouTube, npm, PyPI, Hugging Face, Hacker News, or conference talks.
+- **Consolidate into one source of truth:** use the gathered facts to populate `sameAs` in `Person` JSON-LD, `/llms.txt`, `/llms-full.txt`, `/.well-known/ai-catalog.json`, project `SoftwareSourceCode` entries (`codeRepository`), and cross-links across every domain and repo.
+
 ## 1. Domain and URL architecture
 
 - **Root domain vs subdomains vs subfolders:**
@@ -26,23 +38,18 @@ See `references/indexnow-and-crawlers.md` for step-by-step DNS verification, Goo
 
 ## 2. Technical SEO and crawlability
 
-### `robots.txt` (RFC 9309 + 2026 AI crawlers)
-- Under RFC 9309, a crawler follows only the most specific `User-agent` group matching its token and ignores `*`. If you add a named group, repeat shared directives such as `Content-Signal` inside it.
-- Keep search and retrieval crawlers allowed: `Googlebot`, `Bingbot`, `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Applebot`, and social preview bots (`Twitterbot`, `LinkedInBot`, `facebookexternalhit`). Brave Search does not advertise a distinct crawler user agent and relies on `Googlebot`-compatible access.
-- Opt out of foundation-model training independently of search by disallowing `GPTBot`, `ClaudeBot`, and `Applebot-Extended`. Only disallow `Google-Extended` if you also want to opt out of standalone Gemini non-Search grounding (it does not affect Google Search or AI Overviews).
-- Never use `robots.txt` for privacy or hiding pages; use `noindex` or authentication.
+### `robots.txt` (RFC 9309 + open 2026 AI and agent crawling)
+- Under RFC 9309, a crawler follows only the most specific `User-agent` group matching its token and ignores `*`. Keeping a single open `User-agent: *` block ensures every search engine, retrieval bot, AI agent, and model crawler gets full access without accidental shadowing.
+- **Allow all SEO, search, agent, and training crawlers** so the site gets indexed and cited across every engine and model: `Googlebot`, `Google-Extended`, `Bingbot`, `OAI-SearchBot`, `ChatGPT-User`, `GPTBot`, `Claude-SearchBot`, `Claude-User`, `ClaudeBot`, `PerplexityBot`, `Perplexity-User`, `Applebot`, `Applebot-Extended`, and social preview bots (`Twitterbot`, `LinkedInBot`, `facebookexternalhit`). Brave Search relies on `Googlebot`-compatible access.
+- Do not disallow training or AI crawlers. Declare `Content-Signal: ai-train=yes, search=yes, ai-input=yes` in `robots.txt` and HTTP headers.
+- Never use `robots.txt` for privacy or hiding sensitive pages; use `noindex` or authentication.
 - Unknown `/.well-known/*` paths and missing routes must return a real HTTP `404`, not a catch-all `200` (soft 404).
 
 Standard public template:
 ```text
 User-agent: *
 Allow: /
-Content-Signal: ai-train=no, search=yes, ai-input=yes
-
-User-agent: GPTBot
-User-agent: ClaudeBot
-User-agent: Applebot-Extended
-Disallow: /
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
 
 Sitemap: https://yourdomain.com/sitemap.xml
 ```
@@ -70,14 +77,15 @@ Sitemap: https://yourdomain.com/sitemap.xml
 When hosting on Cloudflare Pages, Workers, or proxying DNS through Cloudflare, apply these optimizations (full templates in `references/cloudflare-agent-discovery.md`):
 
 - **Prevent duplicate indexing on preview URLs:** add `X-Robots-Tag: noindex` for `https://<project>.pages.dev/*` and `https://:version.<project>.pages.dev/*` in `_headers`.
-- **Publish discovery headers globally:** add `Link: </llms.txt>; rel="describedby"; type="text/plain"` and `Content-Signal: ai-train=no, search=yes, ai-input=yes` in `_headers`.
+- **Publish discovery headers globally:** add `Link: </llms.txt>; rel="describedby"; type="text/plain"` and `Content-Signal: ai-train=yes, search=yes, ai-input=yes` in `_headers`.
 - **Serve `llms.txt` and `llms-full.txt` cleanly:** set `Content-Type: text/plain; charset=utf-8` on `/llms.txt`, `/llms-full.txt`, and alias `/llm.txt` to `/llms.txt`.
 - **Markdown content negotiation at the edge:** in Cloudflare Pages `functions/_middleware.js` (or a Worker), if a client sends `Accept: text/markdown` without `text/html` on `/`, return `/llms-full.txt` (or Markdown content) with `Content-Type: text/markdown; charset=utf-8`, `Content-Location: /llms-full.txt`, and `Vary: Accept`. Normal browsers continue receiving HTML untouched.
 - **Machine-readable agent discovery catalogs:**
   - `/.well-known/agent-index.json` advertising public profile and resource URLs without inventing fake callable MCP/A2A endpoints.
   - `/.well-known/ai-catalog.json` (and `/.well-known/ard.json` via 200 rewrite in `_redirects`) pointing to `/llms.txt` and `/llms-full.txt` with `Access-Control-Allow-Origin: *`.
-- **Cloudflare security and crawler checks:**
-  - Verify Cloudflare **Bot Fight Mode** / **AI Crawl Control** is not blocking `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`, `Googlebot`, or `Bingbot`.
+- **Cloudflare CLI / Wrangler and crawler checks:**
+  - Use `wrangler` (or `cf` CLI) when installed to deploy Pages/Workers changes and inspect settings directly.
+  - Verify Cloudflare **Bot Fight Mode** / **AI Crawl Control** is not blocking or challenging any search, agent, or training crawlers (`Googlebot`, `Google-Extended`, `Bingbot`, `OAI-SearchBot`, `GPTBot`, `Claude-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Applebot`, `Applebot-Extended`).
   - Use **Full (Strict)** SSL/TLS, enable Always Use HTTPS, Brotli, HTTP/3, and set canonical `www` -> apex (or apex -> `www`) `301` redirect rules so only one hostname is indexed.
   - Keep DNS verification records (Google TXT, Bing CNAME) **DNS-only** (grey cloud) when required by the verifier.
 
